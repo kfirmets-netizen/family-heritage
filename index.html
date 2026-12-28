@@ -1,0 +1,25 @@
+<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><title>שורשים • ארכיון משפחתי</title><style id="design">body{background:#faf7ef;color:#173f36;font:17px/1.6 Arial}form{margin:16vh auto;width:min(86vw,420px);text-align:center}input,button{border:1px solid #9f9d85;border-radius:9px;box-sizing:border-box;font:inherit;padding:12px 18px;width:100%;margin:8px 0}button{background:#173f36;color:white;cursor:pointer}h1{font: bold 55px Georgia;margin-bottom:0}small{color:#894d2e}</style></head><body>
+<form><small>✦ &nbsp; ארכיון משפחתי פרטי &nbsp; ✦</small><h1>שורשים</h1><p>הכניסה באמצעות מפתח הגישה המשפחתי</p><input type="password" aria-label="מפתח גישה" placeholder="מפתח גישה" autocomplete="off" required><button>כניסה לארכיון ←</button><p role="status"></p></form>
+<script>
+document.querySelector('form').onsubmit=async ev=>{
+ ev.preventDefault()
+ const status=document.querySelector('[role=status]'),button=document.querySelector('button')
+ button.disabled=true;status.textContent='פותחים את הארכיון…'
+ try{
+ const val=document.querySelector('input').value.trim().replaceAll('-','+').replaceAll('_','/')
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(val),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+ window.unseal=async file=>{
+ let res=await fetch(file,{referrerPolicy:'no-referrer'})
+ if(!res.ok)throw Error('missing')
+ let a=new Uint8Array(await res.arrayBuffer())
+ return crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12),additionalData:new TextEncoder().encode(file)},key,a.subarray(12))
+ }
+ let d=JSON.parse(new TextDecoder().decode(await window.unseal('archive.bin')))
+ document.getElementById('design').textContent=d.css
+ document.body.innerHTML=d.markup
+ window.files=d.files;window.sources=d.src;window.lite=false
+ for(const r of d.src)if(r.thumb)r.thumb=d.previews[r.thumb]
+ let script=document.createElement('script');script.textContent=d.js;document.body.append(script)
+ }catch(e){status.textContent='פתיחת הארכיון נכשלה. בדקו את המפתח ואת החיבור לאינטרנט.';button.disabled=false}
+}
+</script></body></html>
