@@ -17,6 +17,11 @@ button{background:#173f36;color:white;font-weight:bold;cursor:pointer}button:hov
 .sep{display:flex;align-items:center;gap:12px;font-size:14px;color:#65685c;margin:20px 0 12px}.sep:after,.sep:before{content:'';background:#ded6c4;flex:1;height:1px}
 #status{font-size:16px;border-radius:8px;margin:14px 0 0;color:#173f36;background:#e6ecdf;padding:10px;overflow-wrap:anywhere}#status:empty{display:none}#status.bad{color:#88371d;background:#fff1e7}
 input:focus-visible,button:focus-visible{outline:3px solid #ab732f;outline-offset:2px}
+form.loading > :not(small):not(h1):not(#status){display:none!important}
+form.loading #status{background:none;padding-top:0}
+form.loading #status::before{content:"";width:25px;height:25px;margin:14px auto;display:block;border-radius:50%;border:3px solid #e3d7c6;border-top-color:#875327;animation:turn .75s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){form.loading #status::before{animation:none}}
 </style></head>
 <body>
 <form id="entry" autocomplete="off">
@@ -36,7 +41,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #ab732f;outline-offse
 (()=>{
  const byId=id=>document.getElementById(id)
  const form=byId('entry'),box=byId('secret'),picker=byId('keyfile'),msg=byId('status')
- const display=(text,bad=false)=>{msg.className=bad?'bad':'';msg.textContent=text}
+ const display=(text,bad=false)=>{if(bad)form.classList.remove('loading');msg.className=bad?'bad':'';msg.textContent=text}
  const clean=v=>v.replace(/[\s\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/=$/,'')
  const lengthHint=()=>{const n=clean(box.value).length;byId('length').textContent=n?'הוזנו '+n+' מתוך 43 תווים':'המפתח המשפחתי מכיל 43 תווים'}
  box.oninput=()=>{lengthHint();display('')}
@@ -78,6 +83,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #ab732f;outline-offse
    }
    display('טוענים את הארכיון המוצפן (כ־11 מ״ב)…')
    const d=JSON.parse(new TextDecoder().decode(await read('archive.bin')))
+   try{sessionStorage.setItem(sessionName,v)}catch{}
    window.unseal=read
    window.files=d.files;window.sources=d.src;window.lite=false
    for(const r of d.src)if(r.thumb)r.thumb=d.previews[r.thumb]
@@ -85,6 +91,18 @@ input:focus-visible,button:focus-visible{outline:3px solid #ab732f;outline-offse
    byId('design').textContent=d.css
    document.body.innerHTML=d.markup
    const script=document.createElement('script');script.textContent=d.js;document.body.append(script)
+   const footer=document.querySelector('footer')
+   if(footer){
+    const end=document.createElement('button')
+    end.textContent='נעילת הארכיון'
+    end.style.cssText='cursor:pointer;font:inherit;color:inherit;border:0;background:none;text-decoration:underline'
+    end.onclick=()=>{
+     try{sessionStorage.removeItem(sessionName)}catch{}
+     history.replaceState(null,"",location.pathname+location.search)
+     location.reload()
+    }
+    footer.appendChild(end)
+   }
   }catch(err){
    display(/^[א-ת]/.test(err.message)?err.message:'אירעה שגיאה בפתיחת הארכיון. נסו שוב בדפדפן מעודכן.',true);lock(false)
   }
@@ -97,6 +115,20 @@ input:focus-visible,button:focus-visible{outline:3px solid #ab732f;outline-offse
   picker.value=''
  }
  form.onsubmit=ev=>{ev.preventDefault();unlock(box.value)}
+ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#open='))location.reload()})
+ const sessionName='family-heritage:tab:v3'
+ let ticket=''
+ if(location.hash.startsWith('#open=')){
+  ticket=location.hash.slice(6)
+  history.replaceState(null,'',location.pathname+location.search)
+ }else{
+  try{ticket=sessionStorage.getItem(sessionName)||''}catch{}
+ }
+ if(ticket){
+  form.classList.add('loading')
+  unlock(ticket)
+  ticket=''
+ }
 })()
 </script>
 </body></html>
