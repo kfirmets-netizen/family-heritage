@@ -83,8 +83,16 @@ form.loading #status::before{content:"";width:25px;height:25px;margin:14px auto;
    }
    display('טוענים את הארכיון המוצפן (כ־11 מ״ב)…')
    const d=JSON.parse(new TextDecoder().decode(await read('archive.bin')))
+   const supplement=JSON.parse(new TextDecoder().decode(await read('03967366ebed71c82caf024f4b.bin')))
+   const extra=supplement.record
+   const page=new Uint8Array(await read(supplement.file.chunks[0]))
+   const preview=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
+   d.previews[extra.thumb]=preview
+   d.files[extra.file]=supplement.file
+   d.src.unshift(extra)
+   d.js=supplement.js
    try{sessionStorage.setItem(sessionName,v)}catch{}
-   window.unseal=read
+   window.unseal=file=>file===supplement.file.chunks[0]?Promise.resolve(page):read(file)
    window.files=d.files;window.sources=d.src;window.lite=false
    for(const r of d.src)if(r.thumb)r.thumb=d.previews[r.thumb]
    box.value='';picker.value=''
@@ -132,3 +140,4 @@ form.loading #status::before{content:"";width:25px;height:25px;margin:14px auto;
 })()
 </script>
 </body></html>
+
