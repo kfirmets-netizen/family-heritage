@@ -7,137 +7,158 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>שורשים • ארכיון משפחתי</title>
 <style id="design">
-*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#173f36;font:17px/1.55 Arial,sans-serif;min-height:100svh;display:grid;place-items:center}
-form{width:min(92vw,480px);text-align:center;margin:24px auto;padding:clamp(20px,5vw,36px);background:#fffcf6;border:1px solid #e0d9c8;border-radius:20px;box-shadow:0 15px 60px #56462d0b}
-h1{font:bold 54px/1.2 Georgia,'Times New Roman',serif;margin:8px 0 12px}p{margin:0 0 15px}small{font-size:15px;color:#88502d}button,input{border:1px solid #afbaad;border-radius:9px;font:inherit;padding:12px;width:100%;min-height:50px}
-button{background:#173f36;color:white;font-weight:bold;cursor:pointer}button:hover{background:#315a4d}button:disabled{opacity:.6;cursor:wait}
-#pick{display:flex;align-items:center;justify-content:center;gap:10px}#pick svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.6}
-#open{background:transparent;color:#173f36}#open:hover{background:#eff1e8}input{background:white;text-align:left;font:16px monospace}input::placeholder{text-align:right;font:16px Arial}
-.hint{font-size:14px;color:#55665b;margin:7px 0 12px;overflow-wrap:anywhere}
-.sep{display:flex;align-items:center;gap:12px;font-size:14px;color:#65685c;margin:20px 0 12px}.sep:after,.sep:before{content:'';background:#ded6c4;flex:1;height:1px}
-#status{font-size:16px;border-radius:8px;margin:14px 0 0;color:#173f36;background:#e6ecdf;padding:10px;overflow-wrap:anywhere}#status:empty{display:none}#status.bad{color:#88371d;background:#fff1e7}
-input:focus-visible,button:focus-visible{outline:3px solid #ab732f;outline-offset:2px}
-form.loading > :not(small):not(h1):not(#status){display:none!important}
-form.loading #status{background:none;padding-top:0}
-form.loading #status::before{content:"";width:25px;height:25px;margin:14px auto;display:block;border-radius:50%;border:3px solid #e3d7c6;border-top-color:#875327;animation:turn .75s linear infinite}
-@keyframes turn{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){form.loading #status::before{animation:none}}
+*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#173f36;font:17px/1.55 Arial,sans-serif;min-height:100vh;min-height:100svh;display:grid;place-items:center}
+section{width:min(92vw,470px);text-align:center;margin:24px auto;padding:clamp(22px,5vw,38px);background:#fffcf6;border:1px solid #e0d9c8;border-radius:20px;box-shadow:0 15px 60px #56462d0b}
+h1{font:bold 54px/1.2 Georgia,'Times New Roman',serif;margin:8px 0 15px}p{margin:10px 0 14px}small{font-size:15px;color:#88502d}
+button,textarea{width:100%;padding:12px;min-height:48px;border-radius:10px;font:inherit;border:1px solid #afbaad}
+button{background:#173f36;color:white;font-weight:bold;cursor:pointer}button:hover{background:#315a4d}textarea{font-size:16px;margin:10px 0;resize:none}
+summary{cursor:pointer;color:#285a48;text-decoration:underline;padding:10px;font-size:15px}
+progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#976033}
+[hidden]{display:none!important}#message{overflow-wrap:anywhere}
 </style></head>
 <body>
-<form id="entry" autocomplete="off">
+<section id="start">
 <small>✦ &nbsp; ארכיון משפחתי פרטי &nbsp; ✦</small>
 <h1>שורשים</h1>
-<p>בחרו את קובץ המפתח כדי לפתוח את הארכיון.</p>
-<button type="button" id="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l2 3h9v4M3 18l3-7h16l-3 8H3z"/></svg>בחירת קובץ המפתח</button>
-<input hidden id="keyfile" type="file" aria-label="קובץ המפתח">
-<div class="hint"><bdi>Shorashim-Access-Key.txt</bdi><br>המפתח נקרא במכשיר שלך בלבד.</div>
-<label class="sep" for="secret">או הדביקו את תוכן הקובץ</label>
-<input dir="ltr" type="password" id="secret" aria-label="מפתח גישה" placeholder="מפתח גישה" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-<div class="hint" id="length">המפתח המשפחתי מכיל 43 תווים</div>
-<button type="submit" id="open">כניסה לארכיון ←</button>
-<div role="status" aria-live="polite" id="status"></div>
-</form>
+<p id="message" role="status" aria-live="polite">פותחים את הארכיון המשפחתי…</p>
+<progress id="meter" aria-label="התקדמות הפתיחה"></progress>
+<button id="retry" hidden>ניסיון נוסף</button>
+<details id="help" hidden>
+<summary>פתיחה באמצעות הקישור המלא</summary>
+<form id="paste" autocomplete="off">
+<label for="invite">הדביקו את הקישור שקיבלתם מהמשפחה</label>
+<textarea id="invite" rows="3" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off"></textarea>
+<button>פתיחת הארכיון</button>
+</form></details>
+<noscript>יש להפעיל JavaScript בדפדפן כדי לפתוח את הארכיון.</noscript>
+</section>
 <script>
 (()=>{
- const byId=id=>document.getElementById(id)
- const form=byId('entry'),box=byId('secret'),picker=byId('keyfile'),msg=byId('status')
- const display=(text,bad=false)=>{if(bad)form.classList.remove('loading');msg.className=bad?'bad':'';msg.textContent=text}
- const clean=v=>v.replace(/[\s\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/=$/,'')
- const lengthHint=()=>{const n=clean(box.value).length;byId('length').textContent=n?'הוזנו '+n+' מתוך 43 תווים':'המפתח המשפחתי מכיל 43 תווים'}
- box.oninput=()=>{lengthHint();display('')}
- let busy=false
- const lock=flag=>{busy=flag; for(const x of form.elements)x.disabled=flag}
- const fail=text=>{throw new Error(text)}
- async function unlock(raw){
-  if(busy)return
-  const v=clean(raw)
-  if(/^\d{6}$/.test(v))return display('זה נראה כמו קוד אימות חד־פעמי. בחרו את קובץ המפתח המשפחתי שהורדתם.',true)
-  if(!/^[A-Za-z0-9_+\/-]{43}$/.test(v))return display('נדרש מפתח בן 43 תווים. אפשר לבחור את קובץ ה־TXT ישירות במקום להעתיק ממנו.',true)
-  if(!window.isSecureContext||!window.crypto||!crypto.subtle)return display('פתחו את האתר בכתובת המאובטחת ב־Safari או ב־Chrome.',true)
-  lock(true)
+ 'use strict'
+ const $=id=>document.getElementById(id), msg=$('message'), meter=$('meter'), retry=$('retry'), help=$('help')
+ const sessionName='family-heritage:tab:v3'
+ const base=location.pathname+location.search
+ const clean=s=>s.replace(/[\s\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').replace(/[\u2010-\u2015\u2212]/g,'-')
+ function parse(text){
+  let s=clean(text)
+  try{ s=clean(decodeURIComponent(s)) }catch{}
+  const match=s.match(/(?:^|#)open=([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/i)
+  return match?match[1]:''
+ }
+ function saved(){try{return sessionStorage.getItem(sessionName)||''}catch{return ''}}
+ function remember(s){try{sessionStorage.setItem(sessionName,s); sessionStorage.removeItem(sessionName+':locked')}catch{}}
+ function forget(){try{sessionStorage.removeItem(sessionName);sessionStorage.setItem(sessionName+':locked','yes')}catch{}}
+ function replace(url,state=null){try{history.replaceState(state,'',url)}catch{}}
+ let active=false, busy=false, access=''
+ function notice(t,canRetry=false){
+  msg.textContent=t;meter.hidden=true;retry.hidden=!canRetry;help.hidden=canRetry
+ }
+ function route(){
+  const h=location.hash.slice(1)
+  if(!parse(h))return h
+  return (h.match(/(?:^|&)view=([a-zA-Z0-9_\/-]+)/)||[])[1]||'home'
+ }
+ function carry(){
+  if(!active)return
+  const dest=route()
+  if(/^[a-zA-Z0-9_\/-]*$/.test(dest))
+   replace(base+'#open='+access+(dest&&dest!=='home'?'&view='+dest:''),{familyView:true})
+ }
+ window.addEventListener('hashchange',()=>{
+  if(!active&&history.state?.familyView&&sessionStorageLocked()){replace(base);return}
+  const t=parse(location.hash)
+  if(active){if(t&&t!==access){location.reload();return}carry();return}
+  if(t&&!busy)unlock(t)
+ })
+ async function unlock(token){
+  if(busy||active)return
+  if(!/^[A-Za-z0-9_-]{43}$/.test(token))return notice('פתחו את הקישור המלא מההודעה המשפחתית. אם האפליקציה קיצרה אותו, אפשר להדביק אותו כאן.')
+  if(!window.isSecureContext||!window.crypto||!crypto.subtle)return notice('פתחו את הקישור המלא בדפדפן Safari או Chrome בחיבור מאובטח.')
+  busy=true;access=token
+  help.hidden=true;retry.hidden=true;meter.hidden=false;meter.removeAttribute('value')
+  msg.textContent='טוענים את הארכיון המשפחתי…'
+  const badLink=new Error('link')
   try{
-   const b=atob(v.replace(/-/g,'+').replace(/_/g,'/')+'=')
-   const key=await crypto.subtle.importKey('raw',Uint8Array.from(b,c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+   const bytes=atob(token.replace(/-/g,'+').replace(/_/g,'/')+'=')
+   const key=await crypto.subtle.importKey('raw',Uint8Array.from(bytes,c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
    async function read(file){
     const first=file==='archive.bin'
-    let buf
-    for(let n=0;n<2;n++){
-     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000)
+    for(let n=0;n<3;n++){
+     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),90000)
      try{
-      const resp=await fetch('./'+file+(n?'?retry=1':''),{referrerPolicy:'no-referrer',signal:ctrl.signal,cache:n?'reload':'default',credentials:'omit'})
-      if(!resp.ok)throw Error('HTTP '+resp.status)
-      buf=new Uint8Array(await resp.arrayBuffer())
-      if(buf.length<28)throw Error('short')
+      const resp=await fetch('./'+file+(n?'?retry='+n:''),{referrerPolicy:'no-referrer',signal:ctrl.signal,cache:n?'reload':'default',credentials:'omit'})
+      if(!resp.ok)throw new Error('HTTP')
+      const buf=new Uint8Array(await resp.arrayBuffer())
+      if(buf.length<28)throw new Error('short')
       if(first){
        const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),x=>x.toString(16).padStart(2,'0')).join('')
-       if(digest!=='bec9bb3e717aef99b527d2fa7b30763a4daf09b28d8da1875ac48c4e812dc69f')throw Error('incomplete')
+       if(digest!=='bec9bb3e717aef99b527d2fa7b30763a4daf09b28d8da1875ac48c4e812dc69f')throw new Error('incomplete')
       }
-      break
+      try{return await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode(file)},key,buf.subarray(12))}
+      catch(err){if(first||(!active&&n===2))throw badLink;throw err}
      }catch(err){
-      if(n)fail('הורדת הארכיון נכשלה. בדקו את החיבור ונסו לפתוח את האתר בדפדפן רגיל. המפתח עדיין לא נבדק.')
-      if(first)display('מנסה להוריד את הארכיון שוב…')
+      if(err===badLink||n===2)throw err
+      if(!active)msg.textContent='הטעינה נקטעה. מנסים שוב…'
      }finally{clearTimeout(timer)}
     }
-    try{return await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode(file)},key,buf.subarray(12))}
-    catch(err){fail('המפתח אינו מתאים לארכיון הזה. נסו לבחור את קובץ המפתח המקורי שקיבלתם.')}
    }
-   display('טוענים את הארכיון המוצפן (כ־11 מ״ב)…')
-   const d=JSON.parse(new TextDecoder().decode(await read('archive.bin')))
-   const supplement=JSON.parse(new TextDecoder().decode(await read('03967366ebed71c82caf024f4b.bin')))
+   const json=async name=>JSON.parse(new TextDecoder().decode(await read(name)))
+   const extras=async()=>{
+    const meta=await json('57a3fd17e4badea3f224118add.bin')
+    return [meta,new Uint8Array(await read(meta.file.chunks[0]))]
+   }
+   const [d,[supplement,page]]=await Promise.all([json('archive.bin'),extras()])
    const extra=supplement.record
-   const page=new Uint8Array(await read(supplement.file.chunks[0]))
-   const preview=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
-   d.previews[extra.thumb]=preview
+   d.previews[extra.thumb]=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
    d.files[extra.file]=supplement.file
    d.src.unshift(extra)
-   d.js=supplement.js
-   try{sessionStorage.setItem(sessionName,v)}catch{}
    window.unseal=file=>file===supplement.file.chunks[0]?Promise.resolve(page):read(file)
    window.files=d.files;window.sources=d.src;window.lite=false
    for(const r of d.src)if(r.thumb)r.thumb=d.previews[r.thumb]
-   box.value='';picker.value=''
-   byId('design').textContent=d.css
-   document.body.innerHTML=d.markup
-   const script=document.createElement('script');script.textContent=d.js;document.body.append(script)
+   window.familyRoute=route
+   const code=supplement.js.replace('location.hash.slice(1).split', 'window.familyRoute().split')
+   const script=document.createElement('script');script.textContent=code
+   $('design').textContent=d.css
+   document.body.innerHTML=d.markup.replace('28.12.2026','29.12.2026')
+   document.body.append(script)
+   active=true
+   remember(token)
+   carry()
    const footer=document.querySelector('footer')
    if(footer){
     const end=document.createElement('button')
     end.textContent='נעילת הארכיון'
     end.style.cssText='cursor:pointer;font:inherit;color:inherit;border:0;background:none;text-decoration:underline'
     end.onclick=()=>{
-     try{sessionStorage.removeItem(sessionName)}catch{}
-     history.replaceState(null,"",location.pathname+location.search)
+     active=false;forget();access=''
+     replace(base)
      location.reload()
     }
     footer.appendChild(end)
    }
   }catch(err){
-   display(/^[א-ת]/.test(err.message)?err.message:'אירעה שגיאה בפתיחת הארכיון. נסו שוב בדפדפן מעודכן.',true);lock(false)
-  }
+   if(err===badLink){
+    if(saved()===token)forget()
+    notice('לא הצלחנו לפתוח את הקישור. פתחו את ההודעה המקורית או הדביקו את הקישור המלא.')
+   }else notice('טעינת הארכיון לא הושלמה. אפשר לנסות שוב מכאן.',true)
+  }finally{busy=false}
  }
- byId('pick').onclick=()=>{picker.value='';picker.click()}
- picker.onchange=async()=>{
-  const f=picker.files[0];if(!f)return
-  if(f.size>2048)return display('זהו קובץ גדול מדי. בחרו את קובץ המפתח הקטן עם הסיומת txt.',true)
-  try{await unlock(await f.text())}catch(err){display('הקובץ לא נקרא. אפשר להדביק את המפתח בשדה למטה.',true)}
-  picker.value=''
- }
- form.onsubmit=ev=>{ev.preventDefault();unlock(box.value)}
- window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#open='))location.reload()})
- const sessionName='family-heritage:tab:v3'
- let ticket=''
- if(location.hash.startsWith('#open=')){
-  ticket=location.hash.slice(6)
-  history.replaceState(null,'',location.pathname+location.search)
- }else{
-  try{ticket=sessionStorage.getItem(sessionName)||''}catch{}
- }
- if(ticket){
-  form.classList.add('loading')
+ retry.onclick=()=>unlock(access)
+ $('paste').onsubmit=e=>{
+  e.preventDefault()
+  const invite=$('invite'),ticket=parse(invite.value)
+  invite.value=''
+  if(!ticket)return notice('חלק מהקישור חסר. העתיקו את הקישור המלא שקיבלתם מהמשפחה.')
+  replace(base+'#open='+ticket)
   unlock(ticket)
-  ticket=''
  }
+ if(history.state?.familyView&&sessionStorageLocked())replace(base)
+ function sessionStorageLocked(){
+  try{return sessionStorage.getItem(sessionName+':locked')==='yes'}catch{return false}
+ }
+ const t=parse(location.hash)||saved()
+ if(t)unlock(t)
+ else notice('הקישור המשפחתי פותח את הארכיון ישירות. פתחו אותו מההודעה המקורית, או הדביקו אותו כאן בשלמותו.')
 })()
 </script>
 </body></html>
-
