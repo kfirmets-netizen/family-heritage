@@ -48,7 +48,7 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
  }
  function saved(){try{return sessionStorage.getItem(sessionName)||''}catch{return ''}}
  function remember(s){try{sessionStorage.setItem(sessionName,s); sessionStorage.removeItem(sessionName+':locked')}catch{}}
- function forget(){try{sessionStorage.removeItem(sessionName);sessionStorage.setItem(sessionName+':locked','yes')}catch{}}
+ function forget(){try{sessionStorage.removeItem(sessionName+':media');sessionStorage.removeItem(sessionName);sessionStorage.setItem(sessionName+':locked','yes')}catch{}}
  function replace(url,state=null){try{history.replaceState(state,'',url)}catch{}}
  let active=false, busy=false, access=''
  function notice(t,canRetry=false){
@@ -68,7 +68,7 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
  window.addEventListener('hashchange',()=>{
   if(!active&&history.state?.familyView&&sessionStorageLocked()){replace(base);return}
   const t=parse(location.hash)
-  if(active){if(t&&t!==access){location.reload();return}carry();return}
+  if(active){if(t&&(t!==access||/(?:^|&)(?:edit|admin)=/.test(location.hash.slice(1)))){location.reload();return}carry();return}
   if(t&&!busy)unlock(t)
  })
  async function unlock(token){
@@ -80,6 +80,13 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
   msg.textContent='טוענים את הארכיון המשפחתי…'
   const badLink=new Error('link')
   try{
+   const frag=new URLSearchParams(location.hash.slice(1))
+   let media={},prev={}
+   try{prev=JSON.parse(sessionStorage.getItem(sessionName+':media')||'{}')}catch{}
+   if(prev.archive===token)media=prev
+   const valid=t=>typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t)
+   if(valid(frag.get('edit')))media={editToken:frag.get('edit')}
+   if(scope==='full'&&valid(frag.get('admin'))&&valid(frag.get('branch')))media={editToken:frag.get('admin'),branchKey:frag.get('branch')}
    const bytes=atob(token.replace(/-/g,'+').replace(/_/g,'/')+'=')
    const key=await crypto.subtle.importKey('raw',Uint8Array.from(bytes,c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
    async function read(file){
@@ -135,9 +142,13 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
    document.body.innerHTML=d.markup.replace('28.12.2026','01.01.2027').replace('href="#tree/kf"','href="#generations"')
    if(scope==='full'){const f=document.querySelector('footer span');if(f)f.textContent='שורשים · הארכיון המשפחתי · 01.01.2027'}
    document.body.append(script)
+   const viewToken=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shorashim-photo-view-v1:'+token))),x=>x.toString(16).padStart(2,'0')).join('')
+   window.shorashimMediaConfig={viewToken,editToken:media.editToken||'',branchKey:media.branchKey||''}
+   try{sessionStorage.setItem(sessionName+':media',JSON.stringify({...media,archive:token}))}catch{}
    active=true
    remember(token)
    carry()
+   const mediaScript=document.createElement('script');mediaScript.src='./profile-media.js';document.body.append(mediaScript)
    const footer=document.querySelector('footer')
    if(footer){
     const end=document.createElement('button')
@@ -165,9 +176,9 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
   if(!ticket)return notice('חלק מהקישור חסר. העתיקו את הקישור המלא שקיבלתם מהמשפחה.')
   if(/https?:/i.test(raw)){
    const target=/[?&]scope=iran(?:[&#]|$)/i.test(raw)?'iran':'full'
-   if(target!==scope){location.href=location.pathname+(target==='iran'?'?scope=iran':'')+'#open='+ticket;return}
+   if(target!==scope){location.href=location.pathname+(target==='iran'?'?scope=iran':'')+'#'+(raw.split('#')[1]||('open='+ticket));return}
   }
-  replace(base+'#open='+ticket)
+  replace(base+'#'+(raw.includes('#')?raw.split('#')[1]:('open='+ticket)))
   unlock(ticket)
  }
  if(history.state?.familyView&&sessionStorageLocked())replace(base)
