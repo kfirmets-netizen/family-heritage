@@ -107,19 +107,22 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
     const meta=await json('57a3fd17e4badea3f224118add.bin')
     return [meta,new Uint8Array(await read(meta.file.chunks[0]))]
    }
-   const [d,[supplement,page]]=await Promise.all([json('archive.bin'),extras()])
+   const [d,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('iran-update-20270101.bin')])
    const extra=supplement.record
    d.previews[extra.thumb]=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
    d.files[extra.file]=supplement.file
    d.src.unshift(extra)
+   Object.assign(d.previews,update.previews)
+   Object.assign(d.files,update.files)
+   d.src.unshift(...update.records)
    window.unseal=file=>file===supplement.file.chunks[0]?Promise.resolve(page):read(file)
    window.files=d.files;window.sources=d.src;window.lite=false
    for(const r of d.src)if(r.thumb)r.thumb=d.previews[r.thumb]
    window.familyRoute=route
-   const code=supplement.js.replace('location.hash.slice(1).split', 'window.familyRoute().split')
+   const code=update.js.replace('location.hash.slice(1).split', 'window.familyRoute().split')
    const script=document.createElement('script');script.textContent=code
    $('design').textContent=d.css
-   document.body.innerHTML=d.markup.replace('28.12.2026','29.12.2026')
+   document.body.innerHTML=d.markup.replace('28.12.2026','01.01.2027').replace('href="#tree/kf"','href="#generations"')
    document.body.append(script)
    active=true
    remember(token)
@@ -162,3 +165,4 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
 })()
 </script>
 </body></html>
+
