@@ -117,11 +117,11 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
    }
    let d, code
    if(scope==='iran'){
-    d=await json('scope-iran-v3.bin')
+    d=await json('scope-iran-v4.bin')
     window.unseal=read
     code=d.js
    }else{
-    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('iran-update-20270101-v4.bin')])
+    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('iran-update-20270101-v5.bin')])
     d=original
     const extra=supplement.record
     d.previews[extra.thumb]=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
