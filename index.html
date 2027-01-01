@@ -36,7 +36,8 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
 (()=>{
  'use strict'
  const $=id=>document.getElementById(id), msg=$('message'), meter=$('meter'), retry=$('retry'), help=$('help')
- const sessionName='family-heritage:tab:v3'
+ const scope=new URLSearchParams(location.search).get('scope')==='iran'?'iran':'full'
+ const sessionName=scope==='full'?'family-heritage:tab:v3':'family-heritage:tab:iran:v1'
  const base=location.pathname+location.search
  const clean=s=>s.replace(/[\s\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').replace(/[\u2010-\u2015\u2212]/g,'-')
  function parse(text){
@@ -107,22 +108,32 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
     const meta=await json('57a3fd17e4badea3f224118add.bin')
     return [meta,new Uint8Array(await read(meta.file.chunks[0]))]
    }
-   const [d,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('iran-update-20270101.bin')])
-   const extra=supplement.record
-   d.previews[extra.thumb]=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
-   d.files[extra.file]=supplement.file
-   d.src.unshift(extra)
-   Object.assign(d.previews,update.previews)
-   Object.assign(d.files,update.files)
-   d.src.unshift(...update.records)
-   window.unseal=file=>file===supplement.file.chunks[0]?Promise.resolve(page):read(file)
+   let d, code
+   if(scope==='iran'){
+    d=await json('scope-iran-v1.bin')
+    window.unseal=read
+    code=d.js
+   }else{
+    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('iran-update-20270101-v2.bin')])
+    d=original
+    const extra=supplement.record
+    d.previews[extra.thumb]=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
+    d.files[extra.file]=supplement.file
+    d.src.unshift(extra)
+    Object.assign(d.previews,update.previews)
+    Object.assign(d.files,update.files)
+    d.src.unshift(...update.records)
+    window.unseal=file=>file===supplement.file.chunks[0]?Promise.resolve(page):read(file)
+    code=update.js
+   }
    window.files=d.files;window.sources=d.src;window.lite=false
    for(const r of d.src)if(r.thumb)r.thumb=d.previews[r.thumb]
    window.familyRoute=route
-   const code=update.js.replace('location.hash.slice(1).split', 'window.familyRoute().split')
+   code=code.replace('location.hash.slice(1).split', 'window.familyRoute().split')
    const script=document.createElement('script');script.textContent=code
    $('design').textContent=d.css
    document.body.innerHTML=d.markup.replace('28.12.2026','01.01.2027').replace('href="#tree/kf"','href="#generations"')
+   if(scope==='full'){const f=document.querySelector('footer span');if(f)f.textContent='שורשים · הארכיון המשפחתי · 01.01.2027'}
    document.body.append(script)
    active=true
    remember(token)
@@ -149,9 +160,13 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
  retry.onclick=()=>unlock(access)
  $('paste').onsubmit=e=>{
   e.preventDefault()
-  const invite=$('invite'),ticket=parse(invite.value)
+  const invite=$('invite'),raw=invite.value,ticket=parse(raw)
   invite.value=''
   if(!ticket)return notice('חלק מהקישור חסר. העתיקו את הקישור המלא שקיבלתם מהמשפחה.')
+  if(/https?:/i.test(raw)){
+   const target=/[?&]scope=iran(?:[&#]|$)/i.test(raw)?'iran':'full'
+   if(target!==scope){location.href=location.pathname+(target==='iran'?'?scope=iran':'')+'#open='+ticket;return}
+  }
   replace(base+'#open='+ticket)
   unlock(ticket)
  }
@@ -165,4 +180,5 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
 })()
 </script>
 </body></html>
+
 
