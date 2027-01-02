@@ -121,13 +121,14 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
     window.unseal=read
     code=d.js
    }else{
-    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('iran-update-20270101-v7.bin')])
+    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('full-update-20270102-v8.bin')])
     d=original
     const extra=supplement.record
     d.previews[extra.thumb]=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
     d.files[extra.file]=supplement.file
     d.src.unshift(extra)
     Object.assign(d.previews,update.previews)
+    await Promise.all(Object.entries(update.photoPreviews||{}).map(async ([name,file])=>{d.previews[name]=URL.createObjectURL(new Blob([await read(file)],{type:update.files[name].mime}))}))
     Object.assign(d.files,update.files)
     d.src.unshift(...update.records)
     window.unseal=file=>file===supplement.file.chunks[0]?Promise.resolve(page):read(file)
@@ -140,7 +141,7 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
    const script=document.createElement('script');script.textContent=code
    $('design').textContent=d.css+"\n.family-chooser{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin:16px 0;max-width:680px}.family-chooser input,.family-chooser select{width:100%;max-width:100%;box-sizing:border-box}.family-chooser label{font-weight:700}.kin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.kin-grid .panel{margin:0;min-width:0}.kin-result{margin-top:24px}.kin-result h2{margin-top:6px}.kin-path{display:flex;flex-wrap:wrap;align-items:center;gap:8px;line-height:1.7}.kin-path a{padding:5px 9px;border:1px solid #b9bfae;border-radius:8px;max-width:100%}.kin-path small{color:var(--muted)}@media(max-width:690px){.kin-grid{grid-template-columns:1fr;gap:12px}nav{flex-wrap:nowrap;overflow-x:auto;justify-content:space-between;white-space:nowrap;gap:14px;font-size:clamp(12px,3.3vw,15px)}nav a{flex:0 0 auto}}\n"
    document.body.innerHTML=d.markup.replace('28.12.2026','01.01.2027').replace('href="#tree/kf"','href="#generations"').replace('<a href="#archive">ארכיון</a>','<a href="#kin">קרבה</a><a href="#archive">ארכיון</a>')
-   if(scope==='full'){const f=document.querySelector('footer span');if(f)f.textContent='שורשים · הארכיון המשפחתי · 01.01.2027'}
+   if(scope==='full'){const f=document.querySelector('footer span');if(f)f.textContent='שורשים · הארכיון המשפחתי · 02.01.2027'}
    document.body.append(script)
    const viewToken=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shorashim-photo-view-v1:'+token))),x=>x.toString(16).padStart(2,'0')).join('')
    window.shorashimMediaConfig={viewToken,editToken:media.editToken||'',branchKey:media.branchKey||''}
