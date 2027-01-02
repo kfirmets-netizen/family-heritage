@@ -121,7 +121,7 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
     window.unseal=read
     code=d.js
    }else{
-    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('full-update-20270102-v8.bin')])
+    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('full-update-20270102-v9.bin')])
     d=original
     const extra=supplement.record
     d.previews[extra.thumb]=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
@@ -133,6 +133,12 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
     d.src.unshift(...update.records)
     window.unseal=file=>file===supplement.file.chunks[0]?Promise.resolve(page):read(file)
     code=update.js
+   }
+   window.familyAshkenazi=scope==='full'&&!(valid(media.editToken)&&valid(media.branchKey))
+   if(window.familyAshkenazi){
+    d.src=d.src.filter(r=>!/^IR/i.test(r.id))
+    const allowed=new Set(d.src.map(r=>(r.file||'').split('#')[0]).filter(Boolean))
+    d.files=Object.fromEntries(Object.entries(d.files).filter(([name])=>allowed.has(name)))
    }
    window.files=d.files;window.sources=d.src;window.lite=false
    for(const r of d.src)if(r.thumb)r.thumb=d.previews[r.thumb]
