@@ -117,11 +117,11 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
    }
    let d, code
    if(scope==='iran'){
-    d=await json('scope-iran-v6.bin')
+    d=await json('scope-iran-v7-zvi.bin')
     window.unseal=read
     code=d.js
    }else{
-    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('full-update-20270102-v14.bin')])
+    const [original,[supplement,page],update]=await Promise.all([json('archive.bin'),extras(),json('full-update-20270102-v15-zvi.bin')])
     d=original
     const extra=supplement.record
     d.previews[extra.thumb]=URL.createObjectURL(new Blob([page],{type:supplement.file.mime}))
@@ -198,5 +198,6 @@ progress{display:block;width:72%;height:7px;margin:24px auto 10px;accent-color:#
 })()
 </script>
 </body></html>
+
 
 
